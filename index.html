@@ -388,7 +388,7 @@ let st={q:'',mood:'',open:false,notTried:false,triedOnly:false,noPop:false,area:
 try{Object.assign(st,JSON.parse(localStorage.getItem('ocf-state')||'{}'));st.me=null;if(st.near==='me')st.near=''}catch(e){}
 let tried={};try{tried=JSON.parse(localStorage.getItem('ocf-tried')||'{}')}catch(e){}
 let notes={};try{notes=JSON.parse(localStorage.getItem('ocf-notes')||'{}')}catch(e){}
-const EMO=['☕','🍩','🧋','🍵','🥐','🦩','🐊','🌴','🍊','🌞','🐢','🦄','🐝','🌸','🍓','🐻','🦊','🐸','🍒','🌈','🪐','🎧','🐙','🦋'];let pickOpen='';
+const EMO=['☕','🍩','🧋','🍵','🥐','🦩','🐊','🌴','🍊','🌞','🐢','🦄','🐝','🌸','🍓','🐻','🦊','🐸','🍒','🌈','🪐','🎧','🐙','🦋','💀'];let pickOpen='';
 let shared={},names={},uid=null,canPost=false,sharedReady=false,postMsg='';
 let plan={};try{plan=JSON.parse(localStorage.getItem('ocf-plan')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('ocf-state',JSON.stringify({...st,me:null}));localStorage.setItem('ocf-tried',JSON.stringify(tried));localStorage.setItem('ocf-plan',JSON.stringify(plan));localStorage.setItem('ocf-notes',JSON.stringify(notes))}catch(e){}};
