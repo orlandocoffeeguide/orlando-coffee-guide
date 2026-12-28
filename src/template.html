@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orlando Coffee Guide</title>
+<meta name="claude:search" content="A phone-friendly finder for Greater Orlando coffee shops and pop-up carts. Search by drink, filter to what's open now or not tried yet, sort by distance from a neighborhood, and see every shop on a map. Clean white page with deep green accents, a dashed filter box, checkboxes and a tried-it check for each shop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111513);--ink:light-dark(#1b1f1d,#e9eeeb);--mute:light-dark(#5c6460,#a3aca7);--soft:light-dark(#d5dcd8,#323a36);--card:light-dark(#f1f5f2,#18201c);--green:light-dark(#1e4d3c,#8fcaa9);--water:light-dark(#d6e7ee,#1b2b33);--waterline:light-dark(#b5d2de,#2a4150);--road:light-dark(#d9dcd9,#3a413d);--road2:light-dark(#b9beba,#505854);--fill:light-dark(#ffffff,#111513);
+--acc:var(--green);--core:var(--green);--south:var(--green);--west:var(--green);--north:var(--green);--east:var(--green);--pop:var(--green);
+--coreb:transparent;--southb:transparent;--westb:transparent;--northb:transparent;--eastb:transparent;--popb:transparent;
+--sans:"Libre Franklin","Franklin Gothic Medium",Arial,sans-serif;--serif:var(--sans)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--serif);overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto}
+header .wrap{padding:36px 16px 20px}
+h1{color:var(--green);font:900 clamp(40px,8vw,84px)/1 var(--sans);letter-spacing:-.03em;margin:0;text-align:center}
+.controls{position:static;background:var(--bg);padding:10px 16px}
+.form{border:2px dashed var(--green);padding:14px 16px;background:var(--card)}
+.row{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center}
+.row+.row{margin-top:10px}
+.lbl{font:800 13px/1 var(--sans);flex:none;width:100%;margin-bottom:-2px}
+input[type=search],select{font:16px var(--sans);color:var(--ink);background:var(--bg);border:0;border-bottom:1.5px solid var(--ink);border-radius:0;padding:8px 2px;min-height:44px}
+input[type=search]{flex:1 1 220px}
+select{flex:1 1 150px;background:var(--card)}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 2px;border:0;background:none;font:700 15px var(--sans);white-space:nowrap}
+.chip::before{content:"";flex:none;width:16px;height:16px;border:1.5px solid var(--ink);background:var(--bg);font:900 14px/14px var(--sans);text-align:center}
+.chip[aria-pressed=true]::before{content:"✓";background:var(--green);border-color:var(--green);color:var(--fill)}
+.btn,.tabs .chip,.mapbar .chip,#locate{padding:6px 14px;border:1.5px solid var(--ink);min-height:42px}
+.tabs .chip::before,.mapbar .chip::before,#locate::before{display:none}
+.tabs .chip[aria-pressed=true],.mapbar .chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--fill)}
+.scroll{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.scroll .chip{flex:none}
+@media(min-width:861px){.scroll{flex-wrap:wrap}}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.tabs{display:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;padding:14px 16px 48px}
+#mapbox{position:sticky;top:150px;align-self:start}
+.count{font:800 13px var(--sans);margin:0 0 2px;border-bottom:2px solid var(--green);padding-bottom:6px}
+#list{display:grid}
+.card{padding:14px 0 16px;border-bottom:1px solid var(--soft)}
+.card.sel{box-shadow:inset 4px 0 0 var(--green);padding-left:12px}
+.top{display:flex;gap:12px;align-items:baseline}
+.card h3{margin:0;font:900 17px/1.15 var(--sans);text-transform:uppercase;letter-spacing:-.005em;flex:1}
+.meta{font-size:15px;margin-top:3px;color:var(--mute)}
+.st{font:700 14px var(--sans);margin-top:4px}.st.open{color:var(--green)}
+.st.closed,.st.unk{color:var(--mute)}.st.unk{font-weight:400}
+.sig{margin:6px 0 0;font-size:15px}
+.sig b{font-weight:700;margin-right:4px}
+.tags{display:flex;gap:2px 10px;flex-wrap:wrap;margin-top:4px}
+.tag{font-size:14px;color:var(--mute)}.tag+.tag::before{content:'· ';margin-left:-6px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts a,.tried{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border:1.5px solid var(--ink);font:700 14px var(--sans);color:var(--ink);text-decoration:none;background:none}
+.tried::before{content:"";width:14px;height:14px;border:1.5px solid currentColor;font:900 12px/12px var(--sans);text-align:center}
+.tried[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--fill)}
+.tried[aria-pressed=true]::before{content:"✓"}
+.dist{font:800 14px var(--sans);white-space:nowrap}
+.empty{padding:30px 10px;text-align:center;color:var(--mute)}
+svg{width:100%;height:auto;display:block;background:var(--card);border:1.5px solid var(--soft)}
+.mapbar{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+.legend{display:none}
+.key{display:flex;align-items:center;gap:8px;font:700 14px var(--sans);margin:10px 0 0}.kdot{width:12px;height:12px;border-radius:50%;background:var(--green)}.kcart{margin-left:10px}
+.planl{display:inline-flex}.plan{min-height:40px;padding:6px 10px;border:1.5px solid var(--ink);font:700 14px var(--sans);background:var(--fill);flex:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.where{margin:6px 0 0;font-size:15px}.where b{font:800 13px var(--sans);margin-right:6px;color:var(--green)}
+.wk-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 4px}#copied{font:600 13px var(--sans);color:var(--green)}
+.btn{font:700 14px var(--sans);background:var(--fill);border:1.5px solid var(--ink);padding:6px 14px;min-height:42px}.btn.sm{min-height:36px;padding:4px 10px;font-size:13px;flex:none}
+.wday{margin-top:18px}.wh{font:900 18px var(--sans);color:var(--green);margin:0 0 4px;border-bottom:2px solid var(--green);padding-bottom:4px}.wh span{font-weight:600;color:var(--mute);font-size:14px}
+.wrow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--soft)}.wrow b{font:800 16px var(--sans)}
+.wl{font:600 14px var(--sans);margin-top:2px}.wl.bad{color:light-dark(#9a3b1f,#f0a080)}.ws{font-size:14px;color:var(--mute)}
+.rate{margin-top:10px;display:grid;gap:6px;justify-items:start}
+.stars{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.star{background:none;border:0;font-size:26px;line-height:1;padding:6px 4px;min-width:40px;min-height:40px;color:var(--green)}
+.rl{font:600 14px var(--sans);color:var(--mute);margin-left:6px}
+.me{margin:0;font:600 14px var(--sans)}.em{font-size:18px}.lnk{background:none;border:0;padding:4px;text-decoration:underline;font:600 14px var(--sans);color:var(--green);min-height:32px}
+.emos{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.emo{font-size:22px;width:42px;height:42px;border:1.5px solid var(--soft);background:var(--fill)}.emo[aria-pressed=true]{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}.emo:disabled{opacity:.25;cursor:not-allowed}
+.who{margin:0;font-size:13px;color:var(--mute)}
+.ph{margin:0;display:grid;gap:6px}.ph img{display:block;max-width:min(100%,320px);max-height:240px;object-fit:cover;border:1.5px solid var(--soft)}
+.ph figcaption{display:flex;gap:6px;flex-wrap:wrap}
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
+.fr{margin-top:10px;padding:8px 10px;background:var(--card)}.frh{margin:0 0 4px;font:700 14px var(--sans)}.fs{color:var(--green);letter-spacing:1px}
+.frow{display:flex;gap:10px;align-items:center;padding:4px 0;font-size:14px}.frow img{width:56px;height:56px;object-fit:cover;display:block;border:1px solid var(--soft)}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:860px){
+ main{grid-template-columns:minmax(0,1fr);padding:12px 16px 32px}
+ .tabs{display:flex}
+ #mapbox{position:static}
+ .controls{position:static}
+ body:not(.showmap) #mapbox{display:none}
+ body.showmap #listbox{display:none}
+}
+@media(max-width:560px){header .wrap{padding:26px 16px 10px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Orlando Coffee Guide</h1>
+</div></header>
+
+<div class="controls" id="ctl"><div class="wrap"><div class="form">
+  <div class="row">
+  <input type="search" id="q" placeholder="Shop or drink (matcha, cookie butter…)" aria-label="Search shops and drinks">
+ </div>
+ <div class="row scroll" id="moods" aria-label="Drinks"></div>
+ <div class="row scroll">
+  <button class="chip" id="weekBtn" aria-pressed="false">My week</button>
+  <button class="chip" id="openNow" aria-pressed="false">Open now</button>
+  <button class="chip" id="notTried" aria-pressed="false">Haven't tried</button>
+  <button class="chip" id="triedOnly" aria-pressed="false">Tried</button>
+  <button class="chip" id="noPop" aria-pressed="false">Hide 🛒 pop-ups</button>
+ </div>
+ <div class="row">
+  <select id="area" aria-label="Region"><option value="">All regions</option></select>
+  <select id="near" aria-label="Sort by distance from"><option value="">Sort: A to Z</option></select>
+  <button class="chip" id="locate">Use my location</button>
+ </div>
+ <div class="row tabs" role="tablist">
+  <button class="chip" id="tabList" aria-pressed="true">List</button>
+  <button class="chip" id="tabMap" aria-pressed="false">Map</button>
+ </div>
+</div></div></div>
+
+<main class="wrap">
+ <section id="listbox"><p class="count" id="count"></p><div id="list"></div></section>
+ <section id="mapbox">
+  <div class="mapbar">
+   <button class="chip" id="zAll" aria-pressed="true">Map</button>
+   <button class="chip" id="zCore" aria-pressed="false">Central Orlando</button>
+  </div>
+  <svg id="map" viewBox="0 0 600 640" role="img" aria-label="Map of coffee shops around Orlando"></svg>
+  <div class="legend" id="legend"></div>
+  <p class="key"><span class="kdot"></span> Brick and mortar <span class="kcart">🛒</span> Pop-up</p>
+  <p class="note">Your Tried list and week plan are just for you. Ratings and photos are shared: friends with the link see them with your name.</p>
+  <p class="note">Hours come from web listings and can change, so tap "Directions + live hours" before you drive. Drinks marked seasonal may have rotated off the menu.</p>
+ </section>
+</main>
+
+<script>
+/*DATA*/
+{
+const R={core:['Mills 50 + Downtown','--core','--coreb'],south:['South of Orlando','--south','--southb'],west:['West of Orlando','--west','--westb'],north:['Northern suburbs','--north','--northb'],east:['East Orlando','--east','--eastb'],pop:['🛒 Pop-ups + carts','--pop','--popb']};
+const T={'E. Colonial':[28.5532,-81.362],'Mills 50':[28.5540,-81.3650],'SoDo':[28.5180,-81.3770],'Downtown':[28.5420,-81.3790],'Milk District':[28.5445,-81.3500],'Packing District':[28.5800,-81.4260],'Curry Ford West':[28.5250,-81.3400],'Pine Castle':[28.4700,-81.3700],'South Orlando':[28.4750,-81.4000],'MetroWest':[28.5090,-81.4650],'Kissimmee':[28.2920,-81.4076],'St. Cloud':[28.2489,-81.2812],'Lake Nona':[28.4100,-81.2450],'Winter Garden':[28.5653,-81.5862],'Minneola':[28.5744,-81.7462],'Oakland':[28.5550,-81.6330],'Windermere':[28.4950,-81.5348],'Ocoee':[28.5692,-81.5440],'Clermont':[28.5494,-81.7729],'Dr. Phillips':[28.4500,-81.4900],'Apopka':[28.6760,-81.5100],'Altamonte Springs':[28.6611,-81.3656],'Baldwin Park':[28.5660,-81.3260],'Winter Park':[28.5999,-81.3392],'Longwood':[28.7031,-81.3384],'Sanford':[28.8029,-81.2695],'Casselberry':[28.6778,-81.3279],'DeLand':[29.0283,-81.3031],'Lake Mary':[28.7589,-81.3178],'Oviedo':[28.6700,-81.2081],'Avalon Park':[28.5130,-81.1520],'East Orlando':[28.5480,-81.2700],'UCF area':[28.5970,-81.2280]};
+const townKey=t=>{if(!t)return'';const k=Object.keys(T).sort((a,b)=>b.length-a.length).find(k=>t.startsWith(k)||t.includes(k));return k||''};
+const slug=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const DAYS=['sun','mon','tue','wed','thu','fri','sat'];
+function parseHours(h){if(!h)return null;const w=Array(7).fill(null);for(const part of h.split(';')){const m=part.trim().match(/^([a-z,-]+)\s+(closed|[\d.:]+-[\d.:]+)$/);if(!m)continue;let days=[];for(const seg of m[1].split(',')){if(seg==='all')days=[0,1,2,3,4,5,6];else if(seg.includes('-')){let[a,b]=seg.split('-').map(d=>DAYS.indexOf(d));for(let i=a;;i=(i+1)%7){days.push(i);if(i===b)break}}else days.push(DAYS.indexOf(seg))}const v=m[2]==='closed'?'x':m[2].split('-').map(x=>{const[h,mm]=x.split(/[.:]/);return+h+(+(mm||0))/60});for(const d of days)if(d>=0)w[d]=v}return w}
+let jit=0;
+const S=RAW.trim().split('\n').map(l=>{const[n,r,t,ad,ll,sig,tags,h]=l.split('|').map(x=>(x||'').trim());const tk=townKey(t);let lat,lng,approx=false;if(ll){[lat,lng]=ll.split(',').map(Number)}else if(tk){const c=T[tk];jit++;const a=jit*2.399,d=.004+.0025*Math.sqrt(jit%9);lat=c[0]+Math.sin(a)*d;lng=c[1]+Math.cos(a)*d;approx=true}return{id:slug(n),n,r,t,ad,lat,lng,approx,sig,tags:tags?tags.split(',').map(x=>x.trim()):[],hours:parseHours(h),pop:r==='pop'}});
+const MOODS=[['Matcha',/matcha/],['Cookie butter',/cookie butter|biscoff/],['Ube',/ube/],['Vietnamese',/vietnamese|viet|phin/],['Yemeni',/yemeni|adeni/],['Cafecito',/cafecito|cuban|puerto rican/],['Lavender',/lavender/],['Black sesame',/black sesame/],['Chai',/chai/],['Nutella',/nutella/],['Horchata',/horchata/],['Cardamom',/cardamom/],['Pistachio',/pistachio/],['Peanut butter',/peanut butter|pb cup/],['Boba',/boba/],['Honey',/honey/],['Donuts',/donut|doughnut/],['Bakery',/bakery|pastr/],['Pour over',/pour over/]];
+const WHERE=/*WHERE*/{};
+const GEO={"roads":[["Tpk",1,[[28.545,-81.545],[28.541,-81.589],[28.55,-81.665],[28.566,-81.688],[28.616,-81.736],[28.639,-81.794],[28.654,-81.821],[28.675,-81.851],[28.743,-81.924],[28.795,-81.993],[28.826,-82.028],[28.857,-82.089]]],["I-4",1,[[29.147,-81.094],[29.134,-81.12],[29.099,-81.167],[29.043,-81.215],[29.015,-81.231],[28.962,-81.25],[28.918,-81.276],[28.87,-81.295],[28.816,-81.335],[28.809,-81.339]]],["528",1,[[28.448,-80.833],[28.455,-80.889],[28.451,-81.337],[28.446,-81.38],[28.434,-81.408]]],["528",1,[[28.434,-81.408],[28.423,-81.422],[28.422,-81.472]]],["I-4",1,[[28.422,-81.472],[28.458,-81.474],[28.51,-81.419],[28.517,-81.387],[28.528,-81.384],[28.536,-81.391]]],["I-4",1,[[28.085,-81.969],[28.137,-81.91],[28.158,-81.827],[28.161,-81.781],[28.234,-81.644],[28.264,-81.611],[28.338,-81.542]]],["Tpk",1,[[27.399,-80.394],[27.486,-80.469],[27.491,-80.571],[27.562,-80.642],[27.564,-80.771],[27.574,-80.797],[27.64,-80.849],[27.682,-80.889],[27.72,-80.904],[27.809,-81.0],[27.864,-81.012],[27.944,-81.08],[27.994,-81.132],[28.029,-81.193],[28.093,-81.276],[28.152,-81.295],[28.211,-81.307],[28.236,-81.323],[28.281,-81.337],[28.314,-81.368],[28.34,-81.38],[28.359,-81.389],[28.413,-81.394],[28.434,-81.408]]],["429",1,[[28.541,-81.553],[28.536,-81.554],[28.508,-81.594],[28.475,-81.627],[28.442,-81.627],[28.333,-81.61]]],["417",1,[[28.333,-81.61],[28.338,-81.495],[28.371,-81.422],[28.371,-81.28],[28.399,-81.241],[28.432,-81.236],[28.452,-81.239]]],["414",1,[[28.635,-81.445],[28.646,-81.521],[28.625,-81.549],[28.569,-81.549],[28.541,-81.553]]],["417",1,[[28.452,-81.239],[28.465,-81.241],[28.531,-81.269],[28.592,-81.269],[28.646,-81.252],[28.668,-81.236],[28.706,-81.236],[28.734,-81.264],[28.767,-81.285],[28.805,-81.33]]],["Tpk",1,[[28.536,-81.391],[28.536,-81.406],[28.547,-81.429],[28.55,-81.467],[28.545,-81.545]]],["I-4",1,[[28.338,-81.542],[28.402,-81.483],[28.422,-81.472]]],["I-4",1,[[28.809,-81.339],[28.769,-81.361],[28.719,-81.38],[28.665,-81.391],[28.64,-81.389],[28.574,-81.377],[28.536,-81.391]]],["Tpk",1,[[28.528,-81.382],[28.511,-81.376],[28.473,-81.387],[28.434,-81.393]]],["570",1,[[28.14,-81.903],[28.096,-81.892],[28.068,-81.881],[28.024,-81.876],[28.019,-81.92],[28.008,-81.942],[28.008,-81.975],[28.013,-81.997],[28.03,-82.024],[28.046,-82.035]]],["17-92",2,[[28.107,-81.644],[28.107,-81.618],[28.149,-81.611],[28.18,-81.594],[28.247,-81.552],[28.261,-81.542],[28.265,-81.53],[28.255,-81.484],[28.259,-81.442],[28.264,-81.431],[28.28,-81.416],[28.291,-81.416],[28.297,-81.404],[28.304,-81.404]]],["441",2,[[27.244,-80.83],[27.271,-80.83],[27.35,-80.821],[27.382,-80.817],[27.495,-80.806],[27.533,-80.808],[27.58,-80.835],[27.646,-80.877],[27.719,-80.914],[27.749,-80.901],[27.793,-80.933],[27.818,-80.954],[27.861,-80.981],[27.885,-80.992],[27.908,-80.996],[27.941,-80.996],[28.001,-81.02],[28.074,-81.068],[28.098,-81.076],[28.144,-81.077]]],["17-92",2,[[28.304,-81.404],[28.434,-81.404],[28.468,-81.397],[28.536,-81.397]]],["50",2,[[28.507,-82.155],[28.507,-82.122],[28.512,-82.109],[28.531,-82.092],[28.555,-82.085],[28.555,-82.05],[28.581,-81.973],[28.576,-81.926],[28.578,-81.884]]],["17-92",2,[[28.812,-81.273],[28.824,-81.297],[28.833,-81.322]]],["192",2,[[28.246,-81.249],[28.24,-81.2],[28.229,-81.185],[28.199,-81.167],[28.181,-81.135],[28.168,-81.126],[28.152,-81.104],[28.146,-81.087],[28.144,-81.068],[28.131,-81.01],[28.128,-80.981],[28.116,-80.927],[28.092,-80.881],[28.092,-80.765],[28.078,-80.738],[28.078,-80.706]]],["33",2,[[28.558,-81.851],[28.566,-81.872],[28.578,-81.884]]],["50",2,[[28.554,-81.364],[28.554,-81.319],[28.569,-81.286],[28.57,-81.234],[28.566,-81.195],[28.564,-81.143],[28.549,-81.095],[28.534,-81.078],[28.537,-80.981],[28.543,-80.939],[28.543,-80.901],[28.551,-80.889],[28.552,-80.851]]],["50",2,[[28.558,-81.851],[28.558,-81.796],[28.552,-81.774],[28.546,-81.738],[28.546,-81.653],[28.549,-81.638]]],["17-92",2,[[27.5,-81.798],[27.516,-81.808],[27.537,-81.81],[27.615,-81.828],[27.679,-81.822],[27.685,-81.814],[27.722,-81.802],[27.776,-81.802],[27.788,-81.813],[27.811,-81.82],[27.861,-81.829],[27.905,-81.831],[27.926,-81.82],[27.948,-81.792],[27.995,-81.738],[28.005,-81.73],[28.044,-81.735],[28.093,-81.73],[28.102,-81.708],[28.108,-81.672],[28.107,-81.644]]],["17-92",2,[[28.833,-81.322],[28.856,-81.322],[28.881,-81.31],[28.923,-81.3],[28.972,-81.298],[28.993,-81.303],[29.07,-81.304],[29.113,-81.351],[29.125,-81.352]]],["17-92",2,[[28.536,-81.397],[28.552,-81.395],[28.554,-81.364],[28.619,-81.366],[28.631,-81.363],[28.661,-81.342],[28.693,-81.328],[28.717,-81.324],[28.751,-81.289],[28.782,-81.273],[28.812,-81.273]]],["192",2,[[28.332,-81.545],[28.332,-81.476],[28.304,-81.458],[28.304,-81.383],[28.279,-81.343],[28.267,-81.334],[28.246,-81.301],[28.246,-81.249]]],["441",2,[[28.826,-81.887],[28.817,-81.877],[28.812,-81.853],[28.832,-81.819],[28.82,-81.778],[28.809,-81.733],[28.821,-81.721],[28.823,-81.687],[28.82,-81.674],[28.824,-81.638],[28.811,-81.626],[28.756,-81.624],[28.738,-81.614],[28.712,-81.585],[28.7,-81.576],[28.682,-81.527],[28.673,-81.512],[28.673,-81.497],[28.643,-81.458],[28.621,-81.445],[28.602,-81.419],[28.552,-81.395]]],["408",1,[[28.553,-81.555],[28.546,-81.47],[28.541,-81.4],[28.539,-81.383],[28.54,-81.33],[28.545,-81.29],[28.553,-81.245],[28.566,-81.205],[28.573,-81.18]]]],"lakes":[["East Lake Tohopekaliga",[[28.333,-81.254],[28.341,-81.242],[28.327,-81.241],[28.317,-81.246],[28.293,-81.25],[28.282,-81.254],[28.272,-81.26],[28.264,-81.27],[28.262,-81.281],[28.262,-81.292],[28.268,-81.303],[28.276,-81.312],[28.286,-81.317],[28.295,-81.32],[28.307,-81.319],[28.318,-81.316],[28.329,-81.306],[28.326,-81.293],[28.325,-81.279],[28.327,-81.265],[28.333,-81.254]]],["Lake Griffin",[[28.835,-81.876],[28.846,-81.879],[28.854,-81.872],[28.859,-81.862],[28.865,-81.855],[28.88,-81.856],[28.89,-81.858],[28.9,-81.858],[28.911,-81.852],[28.921,-81.844],[28.918,-81.83],[28.907,-81.829],[28.887,-81.831],[28.867,-81.827],[28.855,-81.826],[28.844,-81.828],[28.833,-81.832],[28.826,-81.842],[28.823,-81.853],[28.826,-81.867],[28.835,-81.876]]],["Lake Monroe",[[28.801,-81.17],[28.807,-81.154],[28.805,-81.144],[28.799,-81.138],[28.789,-81.149],[28.788,-81.159],[28.785,-81.169],[28.775,-81.173],[28.752,-81.175],[28.741,-81.178],[28.733,-81.183],[28.727,-81.19],[28.715,-81.2],[28.708,-81.209],[28.704,-81.221],[28.703,-81.235],[28.705,-81.249],[28.71,-81.262],[28.716,-81.272],[28.724,-81.271],[28.725,-81.26],[28.723,-81.249],[28.725,-81.24],[28.74,-81.226],[28.743,-81.214],[28.744,-81.204],[28.748,-81.195],[28.764,-81.189],[28.772,-81.188],[28.78,-81.184],[28.79,-81.19],[28.797,-81.202],[28.806,-81.211],[28.814,-81.223],[28.816,-81.238],[28.814,-81.254],[28.815,-81.27],[28.82,-81.285],[28.827,-81.299],[28.84,-81.303],[28.852,-81.295],[28.861,-81.283],[28.866,-81.268],[28.86,-81.254],[28.852,-81.242],[28.808,-81.202],[28.799,-81.188],[28.801,-81.17]]],["Lake Harris",[[28.759,-81.772],[28.748,-81.767],[28.745,-81.757],[28.739,-81.748],[28.729,-81.744],[28.719,-81.745],[28.711,-81.749],[28.709,-81.758],[28.734,-81.774],[28.742,-81.789],[28.748,-81.805],[28.75,-81.819],[28.758,-81.847],[28.764,-81.859],[28.771,-81.87],[28.78,-81.878],[28.795,-81.874],[28.797,-81.863],[28.793,-81.851],[28.792,-81.836],[28.798,-81.822],[28.807,-81.813],[28.814,-81.803],[28.817,-81.794],[28.816,-81.784],[28.805,-81.771],[28.794,-81.777],[28.781,-81.775],[28.77,-81.769],[28.759,-81.772]]],["Lake Harney",[[28.742,-81.04],[28.731,-81.036],[28.696,-81.014],[28.682,-81.008],[28.667,-81.005],[28.657,-81.006],[28.651,-81.012],[28.657,-81.021],[28.664,-81.029],[28.675,-81.034],[28.698,-81.034],[28.709,-81.037],[28.719,-81.047],[28.734,-81.071],[28.742,-81.08],[28.753,-81.081],[28.763,-81.079],[28.774,-81.074],[28.784,-81.066],[28.788,-81.055],[28.787,-81.043],[28.779,-81.035],[28.767,-81.035],[28.755,-81.038],[28.742,-81.04]]],["Tohopekaliga Lake",[[28.218,-81.372],[28.206,-81.372],[28.194,-81.367],[28.187,-81.356],[28.184,-81.342],[28.179,-81.33],[28.168,-81.33],[28.157,-81.336],[28.147,-81.347],[28.142,-81.362],[28.143,-81.373],[28.147,-81.383],[28.16,-81.393],[28.173,-81.402],[28.2,-81.416],[28.21,-81.416],[28.22,-81.415],[28.23,-81.415],[28.24,-81.419],[28.248,-81.421],[28.256,-81.418],[28.265,-81.412],[28.276,-81.408],[28.288,-81.4],[28.28,-81.389],[28.269,-81.381],[28.257,-81.376],[28.244,-81.373],[28.231,-81.372],[28.218,-81.372]]],["Lake Apopka",[[28.643,-81.572],[28.631,-81.564],[28.617,-81.561],[28.591,-81.576],[28.57,-81.611],[28.563,-81.649],[28.579,-81.671],[28.58,-81.651],[28.594,-81.655],[28.623,-81.68],[28.642,-81.69],[28.662,-81.688],[28.677,-81.677],[28.682,-81.657],[28.678,-81.647],[28.679,-81.637],[28.681,-81.629],[28.682,-81.623],[28.678,-81.613],[28.673,-81.607],[28.661,-81.596],[28.643,-81.572]]]]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={q:'',mood:'',open:false,notTried:false,triedOnly:false,noPop:false,area:'',near:'',me:null,tab:'list',zoom:'all',sel:'',week:false};
+try{Object.assign(st,JSON.parse(localStorage.getItem('ocf-state')||'{}'));st.me=null;if(st.near==='me')st.near=''}catch(e){}
+let tried={};try{tried=JSON.parse(localStorage.getItem('ocf-tried')||'{}')}catch(e){}
+let notes={};try{notes=JSON.parse(localStorage.getItem('ocf-notes')||'{}')}catch(e){}
+const EMO=['☕','🍩','🧋','🍵','🥐','🦩','🐊','🌴','🍊','🌞','🐢','🦄','🐝','🌸','🍓','🐻','🦊','🐸','🍒','🌈','🪐','🎧','🐙','🦋','💀'];let pickOpen='';
+let shared={},names={},uid=null,canPost=false,sharedReady=false,postMsg='';
+let plan={};try{plan=JSON.parse(localStorage.getItem('ocf-plan')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('ocf-state',JSON.stringify({...st,me:null}));localStorage.setItem('ocf-tried',JSON.stringify(tried));localStorage.setItem('ocf-plan',JSON.stringify(plan));localStorage.setItem('ocf-notes',JSON.stringify(notes))}catch(e){}};
+
+function nyNow(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date());const g=k=>p.find(x=>x.type===k).value;return{d:DAYS.indexOf(g('weekday').toLowerCase().slice(0,3)),h:(+g('hour')%24)+(+g('minute'))/60}}
+const fmt=h=>{const hh=Math.floor(h)%24,mm=Math.round((h%1)*60);const ap=hh<12?'AM':'PM';const h12=hh%12||12;return h12+(mm?':'+String(mm).padStart(2,'0'):'')+' '+ap};
+function status(s){if(s.pop){const e=popOn(s,nyDate(0));return e.length?{k:'open',t:'Out today: '+e.map(x=>x.where+(x.time?', '+x.time:'')).join('; ')}:{k:'unk',t:'Pop-up · check Instagram for where they are'}};if(!s.hours)return{k:'unk',t:'Hours not added yet'};const{d,h}=nyNow();const today=s.hours[d];const yd=s.hours[(d+6)%7];
+ if(Array.isArray(yd)&&yd[1]>24&&h<yd[1]-24)return{k:'open',t:'Open now · closes '+fmt(yd[1]-24),o:1};
+ if(Array.isArray(today)&&h>=today[0]&&h<today[1])return{k:'open',t:'Open now · closes '+fmt(today[1]),o:1};
+ if(Array.isArray(today)&&h<today[0])return{k:'closed',t:'Closed · opens '+fmt(today[0])};
+ for(let i=1;i<=7;i++){const x=s.hours[(d+i)%7];if(Array.isArray(x))return{k:'closed',t:'Closed · opens '+(i===1?'tomorrow ':DAYS[(d+i)%7][0].toUpperCase()+DAYS[(d+i)%7].slice(1)+' ')+fmt(x[0])}}
+ return{k:'closed',t:'Closed'}}
+const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function nyDate(off){const d=new Date(Date.now()+off*864e5);return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(d)}
+function week(){const{d}=nyNow();return Array.from({length:7},(_,i)=>({d:(d+i)%7,date:nyDate(i),i}))}
+function popOn(s,date){return(WHERE[s.id]||[]).filter(e=>e.date===date)}
+function popWeek(s){const ds=week().map(w=>w.date);return(WHERE[s.id]||[]).filter(e=>ds.includes(e.date))}
+function dayLine(s,w){if(s.pop){const e=popOn(s,w.date);return e.length?e.map(x=>x.where+(x.time?', '+x.time:'')).join('; '):'No spot found for this day. Check their Instagram.'}
+ if(!s.hours)return'Hours not added yet';const x=s.hours[w.d];if(x==='x')return'Closed this day';if(!x)return'Hours not added yet';return'Open '+fmt(x[0])+' to '+fmt(x[1])}
+const shortDay=w=>w.i===0?'Today':w.i===1?'Tomorrow':DN[w.d].slice(0,3);
+const hay=s=>(s.n+' '+s.t+' '+s.sig+' '+s.tags.join(' ')).toLowerCase();
+function miles(a,b){const r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 3959*2*Math.asin(Math.sqrt(x))}
+function origin(){if(st.near==='me')return st.me;return T[st.near]||null}
+
+function filtered(){const q=st.q.trim().toLowerCase();const m=MOODS.find(x=>x[0]===st.mood);const o=origin();
+ let out=S.filter(s=>{if(st.area&&s.r!==st.area)return false;if(st.noPop&&s.pop)return false;if(st.notTried&&tried[s.id])return false;if(st.triedOnly&&!tried[s.id])return false;const h=hay(s);if(q&&!q.split(/\s+/).every(w=>h.includes(w)))return false;if(m&&!m[1].test(h))return false;if(st.open&&!status(s).o)return false;return true});
+ out.forEach(s=>s.d=o&&s.lat!=null?miles(o,[s.lat,s.lng]):null);
+ out.sort((a,b)=>o?((a.d??1e9)-(b.d??1e9)):a.n.localeCompare(b.n));return out}
+
+const localUrls={};
+const LBL=['','Not for me','It was okay','Good','Really good','Favorite'];
+const starStr=r=>'★'.repeat(r)+'☆'.repeat(5-r);
+function mine(){return canPost?((shared[uid]||{}).items||{}):notes}
+function photoSrc(p,id){if(!p)return null;if(p==='local')return localUrls[id]||null;return'/_blob/'+encodeURIComponent(p)}
+function othersBlock(s){const rows=Object.entries(shared).filter(([u,v])=>u!==uid&&v.items&&v.items[s.id]&&(v.items[s.id].r||v.items[s.id].p));if(!rows.length)return'';
+ const rs=rows.map(([,v])=>v.items[s.id].r).filter(Boolean);const avg=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:0;
+ return `<div class="fr"><p class="frh">${avg?`<span class="fs">★ ${avg.toFixed(1)}</span> `:''}from ${rows.length} friend${rows.length>1?'s':''}</p>${rows.map(([u,v])=>{const it=v.items[s.id];const src=photoSrc(it.p);return`<div class="frow">${src?`<a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="Photo by ${esc(names[u]||'a friend')}" loading="lazy"></a>`:''}<span>${v.emoji?`<span class="em">${esc(v.emoji)}</span> `:''}<b>${esc(names[u]||'A friend')}</b> ${it.r?`<span class="fs" aria-label="${it.r} out of 5">${starStr(it.r)}</span>`:''}</span></div>`}).join('')}</div>`}
+function rateBlock(s){const n=mine()[s.id]||{};const r=n.r||0;const u=photoSrc(n.p,s.id);const busy=(notes[s.id]||{}).busy;
+ const who=canPost?'Friends with the link can see your rating, photo and name.':'Saved on this device only. Friends won\'t see it.';
+ return `<div class="rate">${canPost&&sharedReady?emojiPicker(s.id):''}<div class="stars" role="group" aria-label="Your rating for ${esc(s.n)}">${[1,2,3,4,5].map(i=>`<button class="star" data-id="${s.id}" data-r="${i}" aria-pressed="${i<=r}" aria-label="${i} star${i>1?'s':''}">${i<=r?'★':'☆'}</button>`).join('')}<span class="rl">${r?LBL[r]:'Rate it'}</span></div>
+ ${u?`<figure class="ph"><img src="${esc(u)}" alt="Your photo from ${esc(s.n)}" loading="lazy"><figcaption><label class="btn sm">Change photo<input type="file" accept="image/*" class="photo vh" data-id="${s.id}"></label></figcaption></figure>`:`<label class="btn sm addph">${busy?'Uploading…':'Add a photo'}<input type="file" accept="image/*" class="photo vh" data-id="${s.id}"></label>`}
+ <p class="who">${esc(postMsg||who)}</p>${r||n.p?`<button class="btn sm" data-rmreview="${s.id}">Remove my rating and photo</button>`:''}</div>`}
+function card(s){const[rn,c,b]=R[s.r];const stt=status(s);const t=!!tried[s.id];const place=s.ad||s.t;
+ const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.n+' '+(s.ad||((s.t||'Orlando')+' FL'))+' coffee');
+ const ig='https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(s.n+' Orlando');
+ return `<article class="card${st.sel===s.id?' sel':''}" id="c-${s.id}" style="--c:var(${c});--b:var(${b})">
+ <div class="top"><div style="flex:1"><h3>${s.pop?'<span aria-label="Pop-up cart">🛒</span> ':''}${esc(s.n)}</h3><div class="meta">${esc(place?rn.replace('🛒 ','')+' · '+place:rn.replace('🛒 ',''))}${s.t&&s.ad?'':''}</div></div>${s.d!=null?`<span class="dist">${s.d<10?s.d.toFixed(1):Math.round(s.d)} mi${s.approx?'*':''}</span>`:''}</div>
+ <div class="st ${stt.k}">${esc(stt.t)}</div>
+ ${s.pop&&popWeek(s).length?`<p class="where"><b>This week</b> ${popWeek(s).map(e=>esc(DN[new Date(e.date+'T12:00').getDay()].slice(0,3)+': '+e.where+(e.time?', '+e.time:''))).join(' · ')}</p>`:''}
+ ${s.sig?`<p class="sig"><b>Known for:</b> ${esc(s.sig)}</p>`:''}
+ ${s.tags.length?`<div class="tags">${s.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`:''}
+ ${othersBlock(s)}${t?rateBlock(s):''}
+ <div class="acts"><button class="tried" data-id="${s.id}" aria-pressed="${t}">${t?'Tried it ✓':'Mark as tried'}</button><label class="planl"><span class="vh">Plan a day for ${esc(s.n)}</span><select class="plan" data-id="${s.id}"><option value="">Add to my week</option>${week().map(w=>`<option value="${w.d}"${plan[s.id]===w.d?' selected':''}>${shortDay(w)}${s.pop&&popOn(s,w.date).length?' 🛒':''}</option>`).join('')}</select></label>${s.pop?`<a href="${ig}" target="_blank" rel="noopener">Find on Instagram</a>`:`<a href="${maps}" target="_blank" rel="noopener">Directions + live hours</a>`}</div></article>`}
+
+const W=600,H=640;
+const VB={all:{la:[28.20,28.86],ln:[-81.81,-81.12]},core:{la:[28.50,28.62],ln:[-81.45,-81.31]}};
+function proj(lat,lng){const v=VB[st.zoom];const x=(lng-v.ln[0])/(v.ln[1]-v.ln[0])*W;const y=(v.la[1]-lat)/(v.la[1]-v.la[0])*H;return[x,y]}
+function drawMap(list){const svg=$('map');const v=VB[st.zoom];let g='';
+ const P=pts=>pts.map(p=>proj(p[0],p[1]).map(n=>n.toFixed(1)).join(',')).join(' ');
+ for(const[n,pts]of GEO.lakes)g+=`<polygon points="${P(pts)}" fill="var(--water)" stroke="var(--waterline)" stroke-width="1"><title>${esc(n)}</title></polygon>`;
+ for(const[n,k,pts]of GEO.roads)g+=`<polyline points="${P(pts)}" fill="none" stroke="var(--road)" stroke-width="${k===1?(st.zoom==='all'?3:5):(st.zoom==='all'?1.5:2.5)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+ {const seen={};for(const[n,k,pts]of GEO.roads){if(seen[n])continue;const inside=pts.map(p=>proj(p[0],p[1])).filter(([x,y])=>x>30&&x<W-30&&y>30&&y<H-30);if(inside.length<2)continue;const[x,y]=inside[Math.floor(inside.length/2)];seen[n]=1;const w=n.length*6.5+10;g+=`<rect x="${(x-w/2).toFixed(1)}" y="${(y-8).toFixed(1)}" width="${w}" height="16" rx="3" fill="var(--fill)" stroke="var(--road2)" stroke-width="1"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Libre Franklin,Arial,sans-serif" fill="var(--mute)">${esc(n)}</text>`}}
+ const towns=st.zoom==='all'?['Winter Garden','Clermont','Ocoee','Apopka','Altamonte Springs','Winter Park','Sanford','Lake Mary','Oviedo','Kissimmee','St. Cloud','Lake Nona','Avalon Park','Dr. Phillips','Longwood','Windermere','MetroWest','UCF area']:['Mills 50','Downtown','SoDo','Milk District','Winter Park','Baldwin Park','Packing District','Curry Ford West','MetroWest','Altamonte Springs'];
+ g+=`<text x="${proj(28.5383,-81.3792)[0]}" y="${proj(28.5383,-81.3792)[1]+ (st.zoom==='all'?-14:28)}" text-anchor="middle" font-size="${st.zoom==='all'?20:14}" font-weight="900" font-family="Libre Franklin,Arial,sans-serif" fill="currentColor" opacity=".35">${st.zoom==='all'?'ORLANDO':''}</text>`;
+ for(const n of towns){const[x,y]=proj(...T[n]);if(x<0||x>W||y<0||y>H)continue;g+=`<text x="${x}" y="${y+22}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".55">${esc(n)}</text>`}
+ if(st.zoom==='all')g+=`<text x="${proj(28.86,-81.30)[0]}" y="16" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">↑ DeLand (2 shops)</text>`;
+ const o=origin();if(o){const[x,y]=proj(...o);g+=`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="${x}" cy="${y}" r="3" fill="currentColor"/>`}
+ for(const s of list){let ev=null;if(s.lat==null&&s.pop){ev=popWeek(s).find(e=>e.ll);if(!ev)continue}else if(s.lat==null)continue;let lat=ev?ev.ll[0]:s.lat;const lng0=ev?ev.ll[1]:s.lng;if(st.zoom==='all'&&lat>v.la[1])lat=v.la[1]-.01;let[x,y]=proj(lat,lng0);if(x<-5||x>W+5||y<-5||y>H+5)continue;const c=`var(${R[s.r][1]})`;const t=tried[s.id];const sel=st.sel===s.id;
+  if(s.pop){g+=`<text class="dot" data-id="${s.id}" x="${x.toFixed(1)}" y="${(y+7).toFixed(1)}" text-anchor="middle" font-size="${sel?24:18}" style="cursor:pointer" opacity="${t?.55:1}">🛒<title>${esc(s.n)}${ev?' · '+esc(DN[new Date(ev.date+'T12:00').getDay()]+': '+ev.where):' (pop-up)'}</title></text>`;continue}
+  g+=`<circle class="dot" data-id="${s.id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sel?10:st.zoom==='all'?6:8}" fill="${t?'var(--card)':c}" stroke="${c}" stroke-width="${t?3:2}" style="cursor:pointer"><title>${esc(s.n)}</title></circle>`}
+ {const roam=list.filter(s=>s.pop&&s.lat==null&&!popWeek(s).some(e=>e.ll)).length;if(roam&&st.area!=='pop'){g+=`<g class="roam" style="cursor:pointer"><rect x="10" y="${H-40}" width="232" height="30" rx="4" fill="var(--fill)" stroke="var(--soft)"/><text x="22" y="${H-19}" font-size="13" font-weight="700" font-family="Libre Franklin,Arial,sans-serif" fill="currentColor">🛒 ${roam} pop-ups move around: see list</text></g>`}}
+ svg.innerHTML=g;svg.style.color='var(--ink)'}
+
+function renderWeek(){const ws=week();const ids=Object.keys(plan).filter(id=>S.find(s=>s.id===id));
+ $('count').textContent=ids.length?`My week: ${ids.length} ${ids.length===1?'stop':'stops'}`:'My week';
+ if(!ids.length){$('list').innerHTML='<p class="empty">Nothing planned yet. Use "Add to my week" on any shop to pick a day.</p>';return}
+ let h='<div class="wk-acts"><button class="btn" id="copyWeek">Copy my week</button><button class="btn" id="clearWeek">Clear week</button><span id="copied" role="status"></span></div>';
+ for(const w of ws){const day=ids.map(id=>S.find(s=>s.id===id)).filter(s=>plan[s.id]===w.d);if(!day.length)continue;
+  h+=`<section class="wday"><h3 class="wh">${shortDay(w)}${w.i>1?'':' · '+DN[w.d]} <span>${new Date(w.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></h3>`+day.map(s=>{const line=dayLine(s,w);const bad=/Closed|No spot/.test(line);return`<div class="wrow"><div><b>${s.pop?'🛒 ':''}${esc(s.n)}</b><div class="wl${bad?' bad':''}">${esc(line)}</div>${s.sig?`<div class="ws">${esc(s.sig)}</div>`:''}</div><button class="btn sm" data-unplan="${s.id}" aria-label="Remove ${esc(s.n)}">Remove</button></div>`}).join('')+'</section>'}
+ $('list').innerHTML=h}
+function weekText(){const ws=week();let out='My coffee week\n';for(const w of ws){const day=Object.keys(plan).map(id=>S.find(s=>s.id===id)).filter(s=>s&&plan[s.id]===w.d);if(!day.length)continue;out+=`\n${DN[w.d]} ${new Date(w.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}\n`+day.map(s=>`- ${s.n}${s.ad?' ('+s.ad+')':''}: ${dayLine(s,w)}`).join('\n')+'\n'}return out}
+function render(){const list=filtered();$('count').textContent=`${list.length} ${list.length===1?'spot':'spots'}`+(st.open?` open right now (only ${S.filter(s=>s.hours).length} shops have hours added so far)`:'')+(origin()?' · nearest first':'');
+ if(st.week)renderWeek();else $('list').innerHTML=list.length?list.map(card).join(''):'<p class="empty">Nothing matches. Try clearing a filter.</p>';
+ drawMap(list);
+ for(const k of['open','notTried','triedOnly','noPop'])$(k==='open'?'openNow':k).setAttribute('aria-pressed',st[k]);$('weekBtn').setAttribute('aria-pressed',st.week);$('weekBtn').textContent='My week'+(Object.keys(plan).length?' ('+Object.keys(plan).length+')':'');
+ $('zAll').setAttribute('aria-pressed',st.zoom==='all');$('zCore').setAttribute('aria-pressed',st.zoom==='core');
+ $('tabList').setAttribute('aria-pressed',st.tab==='list');$('tabMap').setAttribute('aria-pressed',st.tab==='map');document.body.classList.toggle('showmap',st.tab==='map');
+ document.querySelectorAll('#moods .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mood));
+ save()}
+
+$('moods').innerHTML=MOODS.map(m=>`<button class="chip" data-m="${m[0]}" aria-pressed="false">${m[0]}</button>`).join('');
+$('area').innerHTML+=Object.entries(R).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('near').innerHTML+=Object.keys(T).filter(k=>!['E. Colonial'].includes(k)).sort().map(k=>`<option value="${esc(k)}">Near ${esc(k)}</option>`).join('')+'<option value="me" disabled>Near my location</option>';
+$('legend').innerHTML=Object.entries(R).filter(([k])=>k!=='pop').map(([k,v])=>`<span><i style="background:var(${v[1]})"></i>${v[0]}</span>`).join('');
+$('q').value=st.q;$('area').value=st.area;$('near').value=st.near;
+$('q').addEventListener('input',e=>{st.q=e.target.value;render()});
+$('area').addEventListener('change',e=>{st.area=e.target.value;render()});
+$('near').addEventListener('change',e=>{st.near=e.target.value;render()});
+$('moods').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;st.mood=st.mood===b.dataset.m?'':b.dataset.m;render()});
+$('openNow').onclick=()=>{st.open=!st.open;render()};
+$('notTried').onclick=()=>{st.notTried=!st.notTried;if(st.notTried)st.triedOnly=false;render()};
+$('triedOnly').onclick=()=>{st.triedOnly=!st.triedOnly;if(st.triedOnly)st.notTried=false;render()};
+$('noPop').onclick=()=>{st.noPop=!st.noPop;render()};
+$('zAll').onclick=()=>{st.zoom='all';render()};$('zCore').onclick=()=>{st.zoom='core';render()};
+$('weekBtn').onclick=()=>{st.week=!st.week;st.tab='list';render()};
+$('tabList').onclick=()=>{st.tab='list';render()};$('tabMap').onclick=()=>{st.tab='map';render()};
+$('locate').onclick=()=>{const b=$('locate');if(!navigator.geolocation){b.textContent='Location not available here';return}b.textContent='Finding you…';
+ try{navigator.geolocation.getCurrentPosition(p=>{st.me=[p.coords.latitude,p.coords.longitude];const o=$('near').querySelector('[value=me]');o.disabled=false;$('near').value='me';st.near='me';b.textContent='Using my location';render()},()=>{b.textContent='Location blocked here, pick a town instead'},{timeout:8000})}catch(e){b.textContent='Location blocked here, pick a town instead'}};
+$('map').addEventListener('click',e=>{if(e.target.closest('.roam')){st.area='pop';$('area').value='pop';st.tab='list';render();$('listbox').scrollIntoView({block:'start'});return}const d=e.target.closest('.dot');if(!d)return;st.sel=d.dataset.id;const s=S.find(x=>x.id===st.sel);if(s&&!filtered().includes(s)){}st.tab='list';render();const el=$('c-'+st.sel);if(el)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+
+let db=null,col=null,pcol=null,assets=null,usr=null;
+const IDB=()=>new Promise((res,rej)=>{const q=indexedDB.open('ocf-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+async function idbPut(k,v){const d=await IDB();return new Promise((res,rej)=>{const tx=d.transaction('p','readwrite');v==null?tx.objectStore('p').delete(k):tx.objectStore('p').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+async function idbGet(k){const d=await IDB();return new Promise(res=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}
+async function loadLocalPhotos(){for(const id in notes)if(notes[id].p==='local'&&!localUrls[id]){try{const b=await idbGet(id);if(b)localUrls[id]=URL.createObjectURL(b)}catch(e){}}render()}
+let writing=Promise.resolve();
+function setEmoji(e){if(!canPost||!sharedReady)return;const items=(shared[uid]||{}).items||{};shared[uid]={items,emoji:e};pickOpen='';render();writing=writing.then(()=>db.doc('reviews/'+uid).set({items,emoji:e})).catch(()=>{postMsg='Couldn\'t save your emoji. Try again.';render()})}
+function emojiPicker(sid){const me=(shared[uid]||{}).emoji;const taken=new Set(Object.entries(shared).filter(([u])=>u!==uid).map(([,v])=>v.emoji).filter(Boolean));
+ if(pickOpen!==sid)return me?`<p class="me">You post as <span class="em">${esc(me)}</span> <button class="lnk" data-pick="${sid}">Change</button></p>`:`<p class="me"><button class="lnk" data-pick="${sid}">Pick your emoji</button> so friends know it's you</p>`;
+ return`<div class="pick"><p class="me">${me?'Pick a new emoji':'Pick your emoji. It shows next to your name.'}</p><div class="emos">${EMO.map(e=>`<button class="emo" data-emo="${e}" ${taken.has(e)?'disabled aria-label="'+e+' taken"':''} aria-pressed="${e===me}">${e}</button>`).join('')}</div></div>`}
+window.__setUid=x=>{uid=x;canPost=true;render()};
+async function setMine(id,patch){
+ if(canPost){if(!sharedReady){postMsg='Still loading, try again in a moment.';render();return}
+  const items={...((shared[uid]||{}).items||{})};const n={...(items[id]||{}),...patch};if(n.r||n.p)items[id]={r:n.r||0,p:n.p||'',at:Date.now()};else delete items[id];
+  const emoji=(shared[uid]||{}).emoji||'';shared[uid]={items,emoji};render();
+  writing=writing.then(()=>db.doc('reviews/'+uid).set({items,emoji})).then(()=>{postMsg='';render()},()=>{postMsg='Couldn\'t post that. Your rating is saved on this device instead.';canPost=false;const keep=items[id];if(keep)notes[id]={r:keep.r,p:''};save();render()});return}
+ const n={...(notes[id]||{}),...patch};if(n.r||n.p)notes[id]=n;else delete notes[id];save();render()}
+async function shrink(file){try{const bm=await createImageBitmap(file,{imageOrientation:'from-image'});const sc=Math.min(1,1400/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return file}}
+async function addPhoto(id,file){if(!file||!/^image\//.test(file.type))return;notes[id]={...(notes[id]||{}),busy:1};render();const blob=await shrink(file);
+ if(canPost&&assets){try{const a=await assets.upload(blob);delete notes[id].busy;if(!notes[id].r&&!notes[id].p)delete notes[id];await setMine(id,{p:a.id});return}catch(e){postMsg=(e&&e.message)||'Photo upload failed.'}}
+ if(canPost){delete notes[id].busy;if(!Object.keys(notes[id]).length)delete notes[id];if(!postMsg)postMsg='Photos can\'t be posted from here.';render();return}
+ try{await idbPut(id,blob);if(localUrls[id])URL.revokeObjectURL(localUrls[id]);localUrls[id]=URL.createObjectURL(blob);delete notes[id].busy;setMine(id,{p:'local'})}catch(e){delete notes[id].busy;render()}}
+$('list').addEventListener('change',e=>{const f=e.target.closest('.photo');if(f&&f.files[0])addPhoto(f.dataset.id,f.files[0])});
+$('list').addEventListener('click',e=>{const em=e.target.closest('[data-emo]');if(em){setEmoji(em.dataset.emo);return}{const pk=e.target.closest('[data-pick]');if(pk){pickOpen=pk.dataset.pick;render();return}}const s_=e.target.closest('.star');if(s_){const id=s_.dataset.id,r=+s_.dataset.r;const cur=(mine()[id]||{}).r;setMine(id,{r:cur===r?0:r});return}
+ const rm=e.target.closest('[data-rmreview]');if(rm){const id=rm.dataset.rmreview;const p=(mine()[id]||{}).p;
+  if(p==='local'){idbPut(id,null).catch(()=>{});if(localUrls[id])URL.revokeObjectURL(localUrls[id]);delete localUrls[id]}
+  else if(p&&assets)assets.delete(p).catch(()=>{});
+  setMine(id,{r:0,p:''})}});
+async function loadNames(){if(!usr)return;const ids=Object.keys(shared).filter(u=>!(u in names));if(!ids.length)return;try{const ps=await usr.profiles(ids);for(const u of ids)names[u]=(ps&&ps[u]&&ps[u].name)||'';render()}catch(e){}}
+async function setPlan(id,v){if(v===''||v==null)delete plan[id];else plan[id]=+v;save();render();if(db&&pcol){try{if(id in plan)await db.doc(pcol+'/'+id).set({d:plan[id]});else await db.doc(pcol+'/'+id).delete()}catch(e){}}}
+$('list').addEventListener('change',e=>{const s=e.target.closest('.plan');if(s)setPlan(s.dataset.id,s.value)});
+$('list').addEventListener('click',async e=>{const u=e.target.closest('[data-unplan]');if(u){setPlan(u.dataset.unplan,'');return}
+ if(e.target.id==='clearWeek'){for(const id of Object.keys(plan))setPlan(id,'');return}
+ if(e.target.id==='copyWeek'){try{await navigator.clipboard.writeText(weekText());$('copied').textContent='Copied. Paste it into Notes or a text.'}catch(err){$('copied').textContent='Copy was blocked here.'}}});
+$('list').addEventListener('click',async e=>{const b=e.target.closest('.tried');if(!b)return;const id=b.dataset.id;if(tried[id])delete tried[id];else tried[id]=Date.now();render();
+ save();if(db&&col){try{if(tried[id])await db.doc(col+'/'+id).set({at:tried[id]});else await db.doc(col+'/'+id).delete()}catch(err){}}});
+addEventListener('claude:export',e=>e.detail.setRows('#list',filtered().map(s=>({Shop:s.n,Region:R[s.r][0],Where:s.ad||s.t,'Known for':s.sig,Tags:s.tags.join(', '),Status:status(s).t,Tried:tried[s.id]?'Yes':'No',Rating:(mine()[s.id]||{}).r||''}))));
+render();setInterval(render,60000);loadLocalPhotos();
+const fit=()=>{$('mapbox').style.top='16px'};fit();addEventListener('resize',fit);
+(async()=>{try{
+  const [d,u]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+  if(!d||!u)return;const uid0=await u.id();if(!uid0)return;const uid=uid0;db=d;col='data/users/'+uid;usr=u;window.__uid=uid;pcol='data/users/'+uid+'/lists/plan';
+  {let cw=null;try{cw=await u.can('data.write')}catch(e){}if(cw!==false)window.__setUid(uid);else{window.__uidOnly=uid}}try{assets=await window.claude.use('assets')}catch(e){}
+  db.collection('reviews').onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;const r={};snap.docs.forEach(x=>{const v=x.data()||{};r[x.id]={items:v.items||{},emoji:typeof v.emoji==='string'?v.emoji.slice(0,8):''}});shared=r;if(!(snap.metadata&&snap.metadata.fromCache))sharedReady=true;loadNames();render()},()=>{canPost=false;render()});
+  db.collection(pcol).onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache)return;const r={};snap.docs.forEach(x=>{const v=(x.data()||{}).d;if(typeof v==='number')r[x.id]=v});if(!window.__pp){window.__pp=1;for(const k in plan)if(!(k in r)){r[k]=plan[k];db.doc(pcol+'/'+k).set({d:plan[k]}).catch(()=>{})}}plan=r;save();render()},()=>{});
+  // One-time move of the owner's older ticks (kept in a shared list) into their private list.
+  let old={};if(await u.isOwner().catch(()=>false)){try{const s=await db.collection('tried').get();if(!(s.metadata&&s.metadata.fromCache))s.docs.forEach(x=>old[x.id]=(x.data()||{}).at||Date.now())}catch(e){}}
+  db.collection(col).onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache)return;const remote={};snap.docs.forEach(x=>remote[x.id]=(x.data()||{}).at||1);
+   if(!window.__pushed){window.__pushed=1;const extra={...old};for(const k in tried)if(!(k in extra))extra[k]=tried[k];
+    for(const k in extra)if(!(k in remote)){remote[k]=extra[k];db.doc(col+'/'+k).set({at:extra[k]}).catch(()=>{})}
+    for(const k in old)db.doc('tried/'+k).delete().catch(()=>{})}
+   tried=remote;save();render()},()=>{})}catch(e){}})();
+}
+</script>
+</body>
+</html>
