@@ -87,7 +87,7 @@ svg{width:100%;height:auto;display:block;background:var(--card);border:1.5px sol
 .rl{font:600 14px var(--sans);color:var(--mute);margin-left:6px}
 .me{margin:0;font:600 14px var(--sans)}.em{font-size:18px}.lnk{background:none;border:0;padding:4px;text-decoration:underline;font:600 14px var(--sans);color:var(--green);min-height:32px}
 .emos{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.emo{font-size:22px;width:42px;height:42px;border:1.5px solid var(--soft);background:var(--fill)}.emo[aria-pressed=true]{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}.emo:disabled{opacity:.25;cursor:not-allowed}
-.nm{font:16px var(--sans);padding:8px 10px;border:1.5px solid var(--ink);background:var(--fill);color:var(--ink);min-height:44px;width:min(100%,260px)}
+.code{font-size:16px;letter-spacing:1px}.prof{margin:8px 0 4px}.prof:empty{display:none}.nm{font:16px var(--sans);padding:8px 10px;border:1.5px solid var(--ink);background:var(--fill);color:var(--ink);min-height:44px;width:min(100%,260px)}
 .who{margin:0;font-size:13px;color:var(--mute)}
 .ph{margin:0;display:grid;gap:6px}.ph img{display:block;max-width:min(100%,320px);max-height:240px;object-fit:cover;border:1.5px solid var(--soft)}
 .ph figcaption{display:flex;gap:6px;flex-wrap:wrap}
@@ -135,7 +135,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 </div></div></div>
 
 <main class="wrap">
- <section id="listbox"><p class="count" id="count"></p><div id="list"></div></section>
+ <section id="listbox"><p class="count" id="count"></p><div id="prof" class="prof"></div><div id="list"></div></section>
  <section id="mapbox">
   <div class="mapbar">
    <button class="chip" id="zAll" aria-pressed="true">Map</button>
@@ -440,7 +440,7 @@ function card(s){const[rn,c,b]=R[s.r];const stt=status(s);const t=!!tried[s.id];
  ${s.pop&&popWeek(s).length?`<p class="where"><b>This week</b> ${popWeek(s).map(e=>esc(DN[new Date(e.date+'T12:00').getDay()].slice(0,3)+': '+e.where+(e.time?', '+e.time:''))).join(' · ')}</p>`:''}
  ${s.sig?`<p class="sig"><b>Known for:</b> ${esc(s.sig)}</p>`:''}
  ${s.tags.length?`<div class="tags">${s.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`:''}
- ${othersBlock(s)}${t?rateBlock(s):''}
+ ${othersBlock(s)}${t||(mine()[s.id]&&(mine()[s.id].r||mine()[s.id].p))?rateBlock(s):''}
  <div class="acts"><button class="tried" data-id="${s.id}" aria-pressed="${t}">${t?'Tried it ✓':'Mark as tried'}</button><label class="planl"><span class="vh">Plan a day for ${esc(s.n)}</span><select class="plan" data-id="${s.id}"><option value="">Add to my week</option>${week().map(w=>`<option value="${w.d}"${plan[s.id]===w.d?' selected':''}>${shortDay(w)}${s.pop&&popOn(s,w.date).length?' 🛒':''}</option>`).join('')}</select></label>${s.pop?`<a href="${ig}" target="_blank" rel="noopener">Find on Instagram</a>`:`<a href="${maps}" target="_blank" rel="noopener">Directions + live hours</a>`}</div></article>`}
 
 const W=600,H=640;
@@ -470,7 +470,7 @@ function renderWeek(){const ws=week();const ids=Object.keys(plan).filter(id=>S.f
   h+=`<section class="wday"><h3 class="wh">${shortDay(w)}${w.i>1?'':' · '+DN[w.d]} <span>${new Date(w.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></h3>`+day.map(s=>{const line=dayLine(s,w);const bad=/Closed|No spot/.test(line);return`<div class="wrow"><div><b>${s.pop?'🛒 ':''}${esc(s.n)}</b><div class="wl${bad?' bad':''}">${esc(line)}</div>${s.sig?`<div class="ws">${esc(s.sig)}</div>`:''}</div><button class="btn sm" data-unplan="${s.id}" aria-label="Remove ${esc(s.n)}">Remove</button></div>`}).join('')+'</section>'}
  $('list').innerHTML=h}
 function weekText(){const ws=week();let out='My coffee week\n';for(const w of ws){const day=Object.keys(plan).map(id=>S.find(s=>s.id===id)).filter(s=>s&&plan[s.id]===w.d);if(!day.length)continue;out+=`\n${DN[w.d]} ${new Date(w.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}\n`+day.map(s=>`- ${s.n}${s.ad?' ('+s.ad+')':''}: ${dayLine(s,w)}`).join('\n')+'\n'}return out}
-function render(){const list=filtered();$('count').textContent=`${list.length} ${list.length===1?'spot':'spots'}`+(st.open?` open right now (only ${S.filter(s=>s.hours).length} shops have hours added so far)`:'')+(origin()?' · nearest first':'');
+function _render0(){const list=filtered();$('count').textContent=`${list.length} ${list.length===1?'spot':'spots'}`+(st.open?` open right now (only ${S.filter(s=>s.hours).length} shops have hours added so far)`:'')+(origin()?' · nearest first':'');
  if(st.week)renderWeek();else $('list').innerHTML=list.length?list.map(card).join(''):'<p class="empty">Nothing matches. Try clearing a filter.</p>';
  drawMap(list);
  for(const k of['open','notTried','triedOnly','noPop'])$(k==='open'?'openNow':k).setAttribute('aria-pressed',st[k]);$('weekBtn').setAttribute('aria-pressed',st.week);$('weekBtn').textContent='My week'+(Object.keys(plan).length?' ('+Object.keys(plan).length+')':'');
@@ -547,7 +547,7 @@ if(!me_.id){me_={id:rid(),token:rid()+rid()};try{localStorage.setItem('ocg-me',J
 async function rpc(fn,body){const r=await fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:supaH({'Content-Type':'application/json'}),body:JSON.stringify(body)});if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}throw new Error(m||('Error '+r.status))}}
 async function rpcGet(fn){const r=await fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:supaH({'Content-Type':'application/json'}),body:'{}'});if(!r.ok)throw new Error('Error '+r.status);return r.json()}
 async function getJSON(path){const r=await fetch(SUPA_URL+'/rest/v1/'+path,{headers:supaH({})});if(!r.ok)throw new Error('Error '+r.status);return r.json()}
-function friendly(e){const m=(e&&e.message)||'';if(/slow down/.test(m))return'You\'re posting a lot. Try again in a bit.';if(/duplicate|unique|taken/.test(m))return'Someone already has that emoji. Pick another.';if(/too many new/.test(m))return'Too many new people joined today. Try again tomorrow.';if(/not allowed/.test(m))return'This phone can\'t post right now.';return'Couldn\'t save that. Check your connection and try again.'}
+function friendly(e){const m=(e&&e.message)||'';if(/slow down/.test(m))return'You\'re posting a lot. Try again in a bit.';if(/duplicate|unique|taken/.test(m))return'Someone already has that emoji. If it\'s yours from another phone or link, tap "I have a code".';if(/bad code/.test(m))return'That code didn\'t work. Check it and try again.';if(/too many new/.test(m))return'Too many new people joined today. Try again tomorrow.';if(/not allowed/.test(m))return'This phone can\'t post right now.';return'Couldn\'t save that. Check your connection and try again.'}
 function photoSrc(p,id){if(!p)return null;if(p==='local')return localUrls[id]||null;return SUPA_URL+'/storage/v1/object/public/photos/'+p.split('/').map(encodeURIComponent).join('/')}
 async function loadShared(){if(!canPost)return;try{const[revs,profs]=await Promise.all([rpcGet('get_reviews'),rpcGet('get_profiles')]);
  const s={};for(const p of profs){s[p.id]={items:{},emoji:p.emoji||'',name:p.name||''};names[p.id]=p.name||''}
@@ -559,8 +559,9 @@ function setEmoji(e){if(!canPost||!sharedReady)return;const inp=document.getElem
  const cur=shared[uid]||{items:{}};const prev={emoji:cur.emoji,name:cur.name};cur.emoji=e;cur.name=name;names[uid]=name;shared[uid]=cur;pickOpen='';postMsg='';render();
  rpc('save_profile',{p_id:uid,p_token:me_.token,p_name:name,p_emoji:e}).catch(err=>{cur.emoji=prev.emoji;cur.name=prev.name;names[uid]=prev.name;postMsg=friendly(err);render()})}
 function emojiPicker(sid){const mine_=shared[uid]||{};const me=mine_.emoji;const taken={};for(const u in shared)if(u!==uid&&shared[u].emoji)taken[shared[u].emoji]=1;
- if(pickOpen!==sid)return me?`<p class="me">You post as <span class="em">${esc(me)}</span> ${esc(mine_.name||'')} <button class="lnk" data-pick="${sid}">Change</button></p>`:`<p class="me"><button class="lnk" data-pick="${sid}">Pick your name and emoji</button> to post ratings</p>`;
- return`<div class="pick"><label class="me" for="myname">Your name</label><input id="myname" class="nm" maxlength="24" autocomplete="nickname" value="${esc(window._draft!=null?window._draft:(mine_.name||''))}" placeholder="First name"><p class="me">Pick your emoji</p><div class="emos">${EMO.map(e=>`<button class="emo" data-emo="${e}" ${taken[e]?'disabled aria-label="'+e+' taken"':''} aria-pressed="${e===me}">${e}</button>`).join('')}</div></div>`}
+ const claimUI=window._claimOpen===sid?`<div class="pick"><label class="me" for="claimcode">Code from your other phone or link</label><input id="claimcode" class="nm" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="ABCD-1234"> <button class="btn sm" data-doclaim="${sid}">Use code</button></div>`:'';
+ if(pickOpen!==sid)return (me?`<p class="me">You post as <span class="em">${esc(me)}</span> ${esc(mine_.name||'')} <button class="lnk" data-pick="${sid}">Change</button> <button class="lnk" data-getcode="${sid}">Use on another phone</button></p>${window._code&&window._codeFor===sid?`<p class="who">Your code: <b class="code">${esc(window._code)}</b>. On your other phone or link, open any shop you tried, tap "I have a code" and type it in. It works once a new code is made, so keep it private.</p>`:''}`:`<p class="me"><button class="lnk" data-pick="${sid}">Pick your name and emoji</button> to post ratings, or <button class="lnk" data-claim="${sid}">I have a code</button></p>`)+claimUI;
+ return`<div class="pick"><label class="me" for="myname">Your name</label><input id="myname" class="nm" maxlength="24" autocomplete="nickname" value="${esc(window._draft!=null?window._draft:(mine_.name||''))}" placeholder="First name"><p class="me">Pick your emoji</p><p class="who">Already picked one on another phone or link? <button class="lnk" data-claim="${sid}">I have a code</button></p>${claimUI}<div class="emos">${EMO.map(e=>`<button class="emo" data-emo="${e}" ${taken[e]?'disabled aria-label="'+e+' taken"':''} aria-pressed="${e===me}">${e}</button>`).join('')}</div></div>`}
 async function setMine(id,patch){
  if(canPost){if(!sharedReady){postMsg='Still loading, try again in a moment.';render();return}
   const cur=shared[uid]||{items:{}};if(!cur.emoji){pickOpen=id;postMsg='Pick your name and emoji first.';render();return}
@@ -580,6 +581,17 @@ async function addPhoto(id,file){if(!file||!/^image\//.test(file.type))return;
  try{await idbPut(id,blob);if(localUrls[id])URL.revokeObjectURL(localUrls[id]);localUrls[id]=URL.createObjectURL(blob);clear();setMine(id,{p:'local'})}catch(e){clear();render()}}
 if(SUPA_URL&&SUPA_KEY){uid=me_.id;canPost=true;loadShared();setInterval(loadShared,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadShared()})}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='myname')window._draft=e.target.value});
+
+async function claimCode(code){try{const r=await fetch(SUPA_URL+'/rest/v1/rpc/claim_profile',{method:'POST',headers:supaH({'Content-Type':'application/json'}),body:JSON.stringify({p_code:code,p_token:me_.token})});
+ const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'Error');const row=Array.isArray(j)?j[0]:j;if(!row||!row.id)throw new Error('bad code');
+ me_={id:row.id,token:me_.token};try{localStorage.setItem('ocg-me',JSON.stringify(me_))}catch(e){}uid=me_.id;window._claimOpen='';pickOpen='';postMsg='Welcome back, '+(row.name||'')+' '+(row.emoji||'')+'!';sharedReady=false;await loadShared()}catch(e){postMsg=friendly(e);render()}}
+async function makeCode(sid){try{const r=await fetch(SUPA_URL+'/rest/v1/rpc/get_code',{method:'POST',headers:supaH({'Content-Type':'application/json'}),body:JSON.stringify({p_id:uid,p_token:me_.token})});const j=await r.json();if(!r.ok)throw new Error(j&&j.message);window._code=j;window._codeFor=sid;render()}catch(e){postMsg=friendly(e);render()}}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
+ if(t.closest('#prof')){const em=t.closest('[data-emo]');if(em){setEmoji(em.dataset.emo);return}const pk=t.closest('[data-pick]');if(pk){pickOpen=pk.dataset.pick;render();return}}
+ const c=t.closest('[data-claim]');if(c){window._claimOpen=c.dataset.claim;render();const i=document.getElementById('claimcode');if(i)i.focus();return}
+ const d=t.closest('[data-doclaim]');if(d){const i=document.getElementById('claimcode');if(i&&i.value.trim())claimCode(i.value.trim());return}
+ const g=t.closest('[data-getcode]');if(g){makeCode(g.dataset.getcode)}});
+function render(){_render0();const p=document.getElementById('prof');if(!p)return;if(!canPost||!sharedReady){p.innerHTML='';return}const a=document.activeElement&&document.activeElement.id;p.innerHTML=emojiPicker('prof')+(postMsg?`<p class="who">${esc(postMsg)}</p>`:'');if(a){const el=document.getElementById(a);if(el&&p.contains(el))el.focus()}}
 
 }
 </script>
