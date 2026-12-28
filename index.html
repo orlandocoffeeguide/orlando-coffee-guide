@@ -87,7 +87,7 @@ svg{width:100%;height:auto;display:block;background:var(--card);border:1.5px sol
 .rl{font:600 14px var(--sans);color:var(--mute);margin-left:6px}
 .me{margin:0;font:600 14px var(--sans)}.em{font-size:18px}.lnk{background:none;border:0;padding:4px;text-decoration:underline;font:600 14px var(--sans);color:var(--green);min-height:32px}
 .emos{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.emo{font-size:22px;width:42px;height:42px;border:1.5px solid var(--soft);background:var(--fill)}.emo[aria-pressed=true]{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}.emo:disabled{opacity:.25;cursor:not-allowed}
-.code{font-size:16px;letter-spacing:1px}.prof{margin:8px 0 4px}.prof:empty{display:none}.nm{font:16px var(--sans);padding:8px 10px;border:1.5px solid var(--ink);background:var(--fill);color:var(--ink);min-height:44px;width:min(100%,260px)}
+.code{font-size:16px;letter-spacing:1px}.addbox{border:1.5px solid var(--ink);padding:12px 14px;margin:12px 0 16px}.addbox h2{margin:0 0 6px;font-size:18px}.addbox textarea.nm{width:100%;min-height:72px;box-sizing:border-box}.addbox .nm{width:100%;box-sizing:border-box;margin:2px 0 10px}.addbox .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.addbox img{max-width:140px;max-height:180px;display:block;margin:6px 0;border:1px solid var(--ink)}.prof{margin:8px 0 4px}.prof:empty{display:none}.nm{font:16px var(--sans);padding:8px 10px;border:1.5px solid var(--ink);background:var(--fill);color:var(--ink);min-height:44px;width:min(100%,260px)}
 .who{margin:0;font-size:13px;color:var(--mute)}
 .ph{margin:0;display:grid;gap:6px}.ph img{display:block;max-width:min(100%,320px);max-height:240px;object-fit:cover;border:1.5px solid var(--soft)}
 .ph figcaption{display:flex;gap:6px;flex-wrap:wrap}
@@ -131,10 +131,12 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
  <div class="row tabs" role="tablist">
   <button class="chip" id="tabList" aria-pressed="true">List</button>
   <button class="chip" id="tabMap" aria-pressed="false">Map</button>
+  <button class="chip" id="tabAdd" aria-expanded="false">+ Add a spot</button>
  </div>
 </div></div></div>
 
 <main class="wrap">
+ <section id="addbox" class="addbox" hidden></section>
  <section id="listbox"><p class="count" id="count"></p><div id="prof" class="prof"></div><div id="list"></div></section>
  <section id="mapbox">
   <div class="mapbar">
@@ -591,7 +593,36 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  const c=t.closest('[data-claim]');if(c){window._claimOpen=c.dataset.claim;render();const i=document.getElementById('claimcode');if(i)i.focus();return}
  const d=t.closest('[data-doclaim]');if(d){const i=document.getElementById('claimcode');if(i&&i.value.trim())claimCode(i.value.trim());return}
  const g=t.closest('[data-getcode]');if(g){makeCode(g.dataset.getcode)}});
-function render(){_render0();const p=document.getElementById('prof');if(!p)return;if(!canPost||!sharedReady){p.innerHTML='';return}const a=document.activeElement&&document.activeElement.id;p.innerHTML=emojiPicker('prof')+(postMsg?`<p class="who">${esc(postMsg)}</p>`:'');if(a){const el=document.getElementById(a);if(el&&p.contains(el))el.focus()}}
+function render(){_render0();renderAdd();const p=document.getElementById('prof');if(!p)return;if(!canPost||!sharedReady){p.innerHTML='';return}const a=document.activeElement&&document.activeElement.id;p.innerHTML=emojiPicker('prof')+(postMsg?`<p class="who">${esc(postMsg)}</p>`:'');if(a){const el=document.getElementById(a);if(el&&p.contains(el))el.focus()}}
+
+var addOpen=false,addFile=null,addPrev='',addBusy=false,addMsg='';
+function renderAdd(){const box=document.getElementById('addbox');const btn=document.getElementById('tabAdd');if(!box)return;box.hidden=!addOpen;if(btn){btn.setAttribute('aria-expanded',addOpen);btn.setAttribute('aria-pressed',addOpen)}if(!addOpen)return;
+ if(box.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON'&&document.activeElement.type!=='file')return;
+ const hasMe=canPost&&sharedReady&&(shared[uid]||{}).emoji;
+ const nm=(document.getElementById('sgname')||{}).value||'',nt=(document.getElementById('sgnote')||{}).value||'';
+ box.innerHTML=`<h2>Add a spot</h2><p class="who">Type a shop or pop-up name, or upload a screenshot from TikTok, Instagram or anywhere. It gets checked and added to the guide.</p>`+
+ (!canPost||!sharedReady?`<p class="who">Loading…</p>`:!hasMe?`<p class="me">First pick your name and emoji so we know who sent it.</p>${emojiPicker('add')}`:
+ `<label class="me" for="sgname">Name of the shop or pop-up</label><input id="sgname" class="nm" maxlength="120" autocomplete="off" value="${esc(nm)}" placeholder="e.g. Paperback Coffee">
+ <label class="me" for="sgnote">Anything else? (optional)</label><textarea id="sgnote" class="nm" maxlength="1000" placeholder="Where it is, what to order, an Instagram handle or link">${esc(nt)}</textarea>
+ <div class="row2"><label class="btn sm">${addFile?'Change screenshot':'Add a screenshot'}<input type="file" accept="image/*" id="sgfile" class="vh"></label>${addFile?'<button class="lnk" id="sgclear">Remove</button>':''}</div>
+ ${addPrev?`<img src="${addPrev}" alt="Your screenshot">`:''}
+ <div class="row2" style="margin-top:10px"><button class="btn" id="sgsend" ${addBusy?'disabled':''}>${addBusy?'Sending…':'Send'}</button></div>`)+
+ (addMsg?`<p class="who" role="status">${esc(addMsg)}</p>`:'')}
+async function sendSuggestion(){const name=((document.getElementById('sgname')||{}).value||'').trim(),note=((document.getElementById('sgnote')||{}).value||'').trim();
+ if(!name&&!note&&!addFile){addMsg='Type a name or add a screenshot first.';renderAdd();return}
+ addBusy=true;addMsg='';renderAdd();
+ try{let path='';if(addFile){const blob=await shrink(addFile);path=uid+'/suggest-'+Date.now()+'.jpg';
+   const r=await fetch(SUPA_URL+'/storage/v1/object/photos/'+path,{method:'POST',headers:supaH({'Content-Type':'image/jpeg','x-upsert':'false'}),body:blob});if(!r.ok)throw new Error('upload '+r.status)}
+  await rpc('submit_suggestion',{p_id:uid,p_token:me_.token,p_name:name,p_note:note,p_photo:path});
+  addFile=null;if(addPrev)URL.revokeObjectURL(addPrev);addPrev='';const a=document.getElementById('sgname'),b=document.getElementById('sgnote');if(a)a.value='';if(b)b.value='';
+  addMsg='Thanks! Got it'+(name?': '+name:'')+'. It will show up in the guide once it has been checked.'}catch(e){addMsg=friendly(e)}
+ addBusy=false;renderAdd()}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
+ if(t.closest('#tabAdd')){addOpen=!addOpen;addMsg='';if(addOpen&&canPost&&sharedReady&&!(shared[uid]||{}).emoji)pickOpen='add';renderAdd();if(addOpen)document.getElementById('addbox').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(t.closest('#addbox')){const em=t.closest('[data-emo]');if(em){setEmoji(em.dataset.emo);return}
+  if(t.closest('#sgsend')){sendSuggestion();return}
+  if(t.closest('#sgclear')){addFile=null;if(addPrev)URL.revokeObjectURL(addPrev);addPrev='';renderAdd();return}}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='sgfile'){const f=e.target.files&&e.target.files[0];if(!f)return;addFile=f;if(addPrev)URL.revokeObjectURL(addPrev);addPrev=URL.createObjectURL(f);renderAdd()}});
 
 }
 </script>
